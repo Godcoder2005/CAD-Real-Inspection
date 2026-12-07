@@ -1,0 +1,47 @@
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Environment variables
+.env
+
+# IDE configuration
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.log
+
+# Testing cache
+.pytest_cache/
+
+# Intermediate development outputs
+outputs/change_detection/
+outputs/component_crops/
+outputs/component_masks/
+outputs/cad_localization.png
+outputs/cad_overlay.png
+outputs/real_overlay.png
+
+# Direct inspection debugging outputs
+outputs/direct_inspection/component_*.png
+outputs/direct_inspection/cad_edges.png
+outputs/direct_inspection/real_edges.png
+outputs/direct_inspection/localization.png
+
+# Terminal logs
+outputs/presence_detection/terminal_output.txt
+
+# Recruitment dataset - exclude unless sharing is authorized
+data/
