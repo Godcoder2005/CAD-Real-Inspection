@@ -1,227 +1,91 @@
-# CAD-to-Real Component Inspection System
 
-**VizExperts — AI Developer Intern Assignment**
+# CAD-Real Inspection
 
-**Developed by:** Nukala Akshith Kumar
+> Detecting missing mechanical components using CAD-guided computer vision.
 
-## 1. Project Overview
+**Author:** Nukala Akshith Kumar  
+**Assignment:** VizExperts — AI Developer Intern  
+**Selected Problem:** Problem Statement 1
 
-The CAD-to-Real Component Inspection System is a computer vision-based solution designed to identify missing and present mechanical components in physical assemblies using CAD models, segmentation masks and real-world photographs.
+---
 
-The system extracts individual component regions from CAD segmentation masks and evaluates their presence in corresponding real images using image processing, structural similarity and geometric analysis.
+## What does this project solve?
 
-The implementation focuses on Problem Statement 1 of the assignment.
+A mechanical assembly may look complete at first glance, even when a small bolt, nut or washer is missing.
 
-## 2. Problem Statement
+The objective of this project is to automate that inspection using a CAD representation of the assembly and its corresponding real-world photograph.
 
-Given a CAD image, a corresponding real-world image, a segmentation mask and a JSON mapping containing component names and stencil values, the objective is to:
+Instead of searching the entire image for individual objects, the system uses the supplied CAD segmentation mask to locate the expected position of each component. Computer vision techniques are then applied to those regions to determine whether the components are present.
 
-- Identify individual mechanical components.
-- Determine whether expected components are present or absent.
-- Highlight detected present components in CAD and real images.
-- Highlight expected locations of missing components.
-- Generate structured component-level inspection reports.
+The implementation produces:
 
-## 3. Proposed Solution
+- Component-wise presence and absence predictions.
+- Annotated CAD and real-world images.
+- JSON reports containing measurements and classification results.
+- Uncertain classifications when the available evidence is insufficient.
 
-The system implements two complementary inspection approaches.
+## Results at a glance
 
-### 3.1 Reference-Based Inspection
+The system was tested on two supplied datasets containing four inspection images.
 
-Used when a known-good real photograph is available.
+| Inspection | Present | Modified | Absent | Likely Absent | Uncertain | Not Inspectable |
+|---|---:|---:|---:|---:|---:|---:|
+| Test Case 1 - Image 1 | 20 | 0 | 2 | 0 | 7 | 3 |
+| Test Case 1 - Image 2 | 20 | 2 | 0 | 0 | 7 | 3 |
+| Test Case 1 - Image 3 | 23 | 0 | 0 | 1 | 5 | 3 |
+| Test Case 2 | 6 | 0 | 2 | 0 | 14 | 10 |
 
-The inspection image is compared against the reference photograph using:
+These counts represent the system's predictions rather than independently measured classification accuracy.
 
-- Absolute pixel difference
-- Sobel gradient analysis
-- Canny edge retention
-- Structural Similarity Index (SSIM)
-- Component-level decision rules
+### Missing component detection
 
-This approach helps distinguish missing components from components that have undergone visual modifications.
+In the first inspection image, components 10 and 24 were classified as absent.
 
-### 3.2 Direct CAD-to-Real Inspection
-
-Used when a separate known-good reference photograph is unavailable.
-
-The system evaluates the expected component regions using:
-
-- Connected Component Analysis
-- Gradient magnitude
-- Edge density
-- Intensity standard deviation
-- CAD-to-real boundary matching
-- Euclidean distance transform
-- Component-specific classification rules
-
-This approach reduces reliance on direct color comparison between rendered CAD models and real photographs.
-
-## 4. System Architecture
-
-```text
-CAD Image + Real Image + Mask + JSON
-                  |
-                  v
-        Dataset Preprocessing
-                  |
-                  v
-       Component Mask Extraction
-                  |
-                  v
-        Component Localization
-                  |
-          +-------+-------+
-          |               |
-          v               v
-   Reference-Based    Direct CAD-to-Real
-      Inspection         Inspection
-          |               |
-          +-------+-------+
-                  |
-                  v
-       Component Classification
-                  |
-                  v
-     Visual Overlays + JSON Reports
-```
-
-[View Detailed System Architecture](architecture/system_architecture.md)
-
-## 5. Technologies Used
-
-| Technology | Purpose |
+| CAD visualization | Real-world visualization |
 |---|---|
-| Python 3.12.0 | Core implementation |
-| OpenCV | Image processing and geometric analysis |
-| NumPy | Numerical operations and pixel-level analysis |
-| Scikit-image | Structural similarity calculation |
-| JSON | Component mapping and inspection reports |
-| Argparse | Command-line interface |
+| ![CAD](outputs/presence_detection/BG_00_TestImage_CAD.png) | ![Real](outputs/presence_detection/BG_00_TestImage_Real.png) |
 
-## 6. Dataset Structure
+[View component inspection report](outputs/presence_detection/BG_00_TestImage_report.json)
 
-The project uses two supplied test cases.
+### Distinguishing modification from absence
 
-### Test Case 1
+The second inspection image contains significant changes in the same component regions. However, the remaining visual structure suggests that the components are still present.
 
-Contains a reference photograph, CAD image, segmentation mask, JSON component mapping and three inspection photographs.
-
-### Test Case 2
-
-Contains a real photograph, CAD image, segmentation mask and JSON component mapping without a separate known-good reference photograph.
-
-## 7. Technical Methodology
-
-### 7.1 Component Mask Extraction
-
-The segmentation mask encodes individual components using stencil values.
-
-The corresponding JSON file maps each stencil value to a component name.
-
-Boolean masking is used to extract the pixel region belonging to each component.
-
-### 7.2 Component Localization
-
-Bounding boxes are calculated from component masks.
-
-Connected Component Analysis is used to identify disconnected mask regions. Minor disconnected fragments are removed from eligible bolt masks while preserving the dominant component region.
-
-### 7.3 Pixel Change Detection
-
-The change ratio measures the proportion of component pixels that differ significantly from the reference photograph.
-
-```text
-Change Ratio = Changed Component Pixels / Total Component Pixels
-```
-
-A high change ratio indicates a visual modification but does not necessarily indicate component absence.
-
-### 7.4 Sobel Gradient Analysis
-
-Sobel operators calculate horizontal and vertical intensity gradients.
-
-```text
-Gradient Magnitude = sqrt(Gx² + Gy²)
-```
-
-Gradient retention measures how much visual structure remains in an inspection image relative to its reference.
-
-### 7.5 Canny Edge Detection
-
-Canny edge detection identifies significant object boundaries and structural details.
-
-Edge retention helps determine whether expected component structures remain visible.
-
-### 7.6 Structural Similarity Index
-
-SSIM evaluates structural similarity between reference and inspection image regions.
-
-It is used alongside pixel changes and gradient measurements rather than as an independent presence classifier.
-
-### 7.7 Boundary Matching
-
-For direct CAD-to-real inspection, expected CAD component boundaries are compared with nearby real-image edges.
-
-A distance transform calculates the distance to the nearest detected real-image edge.
-
-```text
-Boundary Score = Matched Boundary Pixels / Evaluated Boundary Pixels
-```
-
-A resolution-dependent tolerance accommodates minor alignment differences.
-
-### 7.8 Component Classification
-
-The extracted measurements are combined using rule-based classification.
-
-The possible output statuses are:
-
-| Status | Description |
+| CAD visualization | Real-world visualization |
 |---|---|
-| PRESENT | Sufficient visual evidence of component presence |
-| ABSENT | Strong evidence of component absence |
-| PRESENT_MODIFIED | Component appears present but visually modified |
-| LIKELY_ABSENT | Evidence suggests absence but is not conclusive |
-| UNCERTAIN | Insufficient or conflicting visual evidence |
-| NOT_INSPECTABLE | No visible component pixels in the CAD mask |
+| ![CAD](outputs/presence_detection/BG_00_TestImage2_CAD.png) | ![Real](outputs/presence_detection/BG_00_TestImage2_Real.png) |
 
-## 8. Project Structure
-```text
-CAD-Real-Inspection/
-│
-├── architecture/
-│
-├── data/
-│   ├── TestCase1/
-│   └── TestCase2/
-│
-├── src/
-│   ├── inspect_image.py
-│   ├── mask_extraction.py
-│   ├── component_localization.py
-│   ├── change_detection.py
-│   ├── presence_detection.py
-│   └── direct_inspection.py
-│
-├── outputs/
-│   ├── change_detection/
-│   ├── component_crops/
-│   ├── component_masks/
-│   ├── direct_inspection/
-│   ├── presence_detection/
-│   ├── cad_components.json
-│   ├── cad_localization.png
-│   ├── cad_overlay.png
-│   └── real_overlay.png
-│
-├── main.py
-├── requirements.txt
-├── .gitignore
-└── Readme.md
-```
-## 9. Installation
+[View component inspection report](outputs/presence_detection/BG_00_TestImage2_report.json)
 
-Python 3.12.0 was used during development and testing.
+### Detecting a likely missing component
+
+In the third inspection image, component 25 was classified as likely absent because of substantial appearance changes and loss of expected edges.
+
+| CAD visualization | Real-world visualization |
+|---|---|
+| ![CAD](outputs/presence_detection/BG_00_TestImage3_CAD.png) | ![Real](outputs/presence_detection/BG_00_TestImage3_Real.png) |
+
+[View component inspection report](outputs/presence_detection/BG_00_TestImage3_report.json)
+
+### Inspection without a reference photograph
+
+Test Case 2 demonstrates direct inspection using the CAD image, segmentation mask and real photograph.
+
+The system identifies two missing front-facing bolts while detecting the remaining front-facing bolts, side-facing bolts and structural components.
+
+| CAD visualization | Real-world visualization |
+|---|---|
+| ![CAD](outputs/direct_inspection/cad_inspection.png) | ![Real](outputs/direct_inspection/real_inspection.png) |
+
+[View direct inspection report](outputs/direct_inspection/features.json)
+
+---
+
+## Getting started
+
+The project was developed and tested using Python 3.12.0.
+
+### Environment setup
 
 Create a virtual environment:
 
@@ -229,7 +93,7 @@ Create a virtual environment:
 python -m venv venv
 ```
 
-Activate the environment on Windows Git Bash:
+Activate it on Windows using Git Bash:
 
 ```bash
 source venv/Scripts/activate
@@ -241,188 +105,378 @@ For Linux or macOS:
 source venv/bin/activate
 ```
 
-Install the required dependencies:
+Install the dependencies:
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-Place the supplied dataset inside the corresponding directories under `data/`.
+The implementation uses three external libraries:
 
-## 10. Execution
+- OpenCV for image processing and geometric analysis.
+- NumPy for numerical and pixel-level operations.
+- Scikit-image for structural similarity measurements.
 
-Run both inspection modes:
+No model training, GPU or external AI API is required.
+
+### Preparing the input data
+
+The original recruitment dataset is not included in the repository.
+
+Download the dataset supplied with the assignment and arrange the files as follows:
+
+```text
+data/
+├── TestCase1/
+│   ├── 0000.json
+│   ├── BG_00.png
+│   ├── BG_00_TestImage.png
+│   ├── BG_00_TestImage2.png
+│   ├── BG_00_TestImage3.png
+│   ├── FG_00.png
+│   └── Mask_00_00.bmp
+│
+└── TestCase2/
+    ├── 0000.json
+    ├── BG_00.png
+    ├── FG_00.png
+    └── Mask_00_00.bmp
+```
+
+### Running the inspection
+
+Execute both inspection pipelines:
 
 ```bash
 python main.py
 ```
 
-Run reference-based inspection:
+Execute only the reference-based pipeline:
 
 ```bash
 python main.py --mode reference
 ```
 
-Run direct CAD-to-real inspection:
+Execute only the direct inspection pipeline:
 
 ```bash
 python main.py --mode direct
 ```
 
-Display available command-line options:
+For available command-line options:
 
 ```bash
 python main.py --help
 ```
 
-## 11. Experimental Results
+The generated results are saved inside the `outputs/` directory.
 
-### Test Case 1 — Reference-Based Inspection
+---
 
-| Classification | Image 1 | Image 2 | Image 3 |
-|---|---:|---:|---:|
-| Present | 20 | 20 | 23 |
-| Present Modified | 0 | 2 | 0 |
-| Absent | 2 | 0 | 0 |
-| Likely Absent | 0 | 0 | 1 |
-| Uncertain | 7 | 7 | 5 |
-| Not Inspectable | 3 | 3 | 3 |
-| Total | 32 | 32 | 32 |
+## How the solution works
 
-Key observations:
+### 1. Extracting components from the CAD mask
 
-- Image 1: Components 10 and 24 were classified as absent.
-- Image 2: Components 10 and 24 were classified as present but modified.
-- Image 3: Component 25 was classified as likely absent.
+The segmentation mask contains stencil values that identify individual components.
 
-### Test Case 2 — Direct CAD-to-Real Inspection
+The JSON mapping associates these values with mechanical component names.
 
-| Classification | Component Count |
+During dataset analysis, the component identifiers were found in the red channel of the supplied mask. Since OpenCV loads color images in BGR order, the required channel is extracted using:
+
+```python
+mask = mask_image[:, :, 2]
+```
+
+A component-specific region can then be obtained using Boolean masking:
+
+```python
+region = mask == stencil_value
+```
+
+This provides the expected pixel location of each component without requiring a separate object detection model.
+
+Bounding boxes and component areas are subsequently calculated from these regions.
+
+### 2. Selecting the inspection approach
+
+The two datasets provide different types of visual information.
+
+Test Case 1 contains a reference photograph, making real-to-real comparison possible.
+
+Test Case 2 does not contain a separate reference photograph. Direct comparison between CAD colors and real-image colors would be unreliable because of differences in material appearance, lighting and rendering.
+
+For this reason, two complementary inspection pipelines were implemented.
+
+```mermaid
+flowchart TD
+    A[CAD Mask and Component Mapping] --> B[Extract Component Regions]
+    B --> C{Reference Available?}
+
+    C -->|Yes| D[Reference Image Comparison]
+    C -->|No| E[Direct Visual Inspection]
+
+    D --> F[Pixel Changes]
+    D --> G[Gradient and Edge Retention]
+    D --> H[Structural Similarity]
+
+    E --> I[Mask Cleaning]
+    E --> J[Appearance Features]
+    E --> K[Boundary Matching]
+
+    F --> L[Component Decision Rules]
+    G --> L
+    H --> L
+    I --> L
+    J --> L
+    K --> L
+
+    L --> M[Annotated Images]
+    L --> N[JSON Reports]
+```
+
+[Detailed system architecture](architecture/system_architecture.md)
+
+### 3. Reference-based inspection
+
+The reference photograph and inspection photograph are compared within each expected component region.
+
+The first measurement is the proportion of pixels that have changed:
+
+```text
+Change Ratio = Changed Pixels / Component Pixels
+```
+
+However, pixel differences alone cannot distinguish between a missing component and a component that has been rotated or visually modified.
+
+Additional measurements are therefore extracted:
+
+| Measurement | Information provided |
+|---|---|
+| Absolute pixel difference | Extent of appearance change |
+| Sobel gradient retention | Remaining intensity structure |
+| Canny edge retention | Preservation of expected edges |
+| SSIM | Structural similarity between image regions |
+
+Sobel gradient magnitude is calculated as:
+
+```text
+Gradient Magnitude = sqrt(Gx² + Gy²)
+```
+
+The combined measurements are evaluated using rule-based classification.
+
+### 4. Direct CAD-to-real inspection
+
+The direct inspection pipeline uses appearance and geometric evidence instead of relying on a known-good photograph.
+
+#### Mask refinement
+
+Some component masks contain small disconnected pixel regions that produce inaccurate bounding boxes.
+
+Connected Component Analysis identifies the individual regions.
+
+For eligible bolt masks, the largest connected region is retained when it represents at least 90% of the original component pixels.
+
+```text
+Mask Retention = Largest Connected Region Area
+                 / Original Component Area
+```
+
+This prevents minor disconnected fragments from unnecessarily expanding component bounding boxes.
+
+#### Appearance analysis
+
+The following features are extracted from the real photograph:
+
+- Mean gradient magnitude.
+- Edge density.
+- Intensity standard deviation.
+
+These measurements help distinguish textured bolt heads from relatively smooth empty regions.
+
+#### Geometric verification
+
+Smooth structural components cannot always be verified using texture measurements.
+
+To address this, expected CAD boundaries are compared with nearby real-image edges using a Euclidean distance transform.
+
+```text
+Boundary Score = Matched Boundary Pixels
+                 / Evaluated Boundary Pixels
+```
+
+A resolution-dependent tolerance allows small differences between the expected and observed component boundaries.
+
+Boundary matching is used as additional evidence rather than automatically overriding existing confident classifications.
+
+---
+
+## Engineering observations
+
+### Pixel change is not equivalent to component absence
+
+The following measurements were obtained for component 24 in two different inspection images:
+
+| Feature | Test Image 1 | Test Image 2 |
+|---|---:|---:|
+| Changed pixels | 95.95% | 81.95% |
+| Gradient retention | 0.0072 | 1.0607 |
+| Edge retention | 0.0014 | 0.1274 |
+| Prediction | ABSENT | PRESENT_MODIFIED |
+
+Both regions exhibit substantial pixel changes.
+
+However, the first image shows almost complete loss of gradient structure, while the second retains substantial visual information.
+
+This demonstrates why the system combines multiple features instead of using a single pixel difference threshold.
+
+### Connected components improve localization
+
+For Test Case 2, minor disconnected mask fragments initially produced oversized bounding boxes around certain bolts.
+
+After connected component refinement:
+
+| Component | Dominant Region Retention |
 |---|---:|
-| Present | 6 |
-| Absent | 2 |
-| Uncertain | 14 |
-| Not Inspectable | 10 |
-| Total | 32 |
+| Bolts_M8_4 | 99.69% |
+| Bolts_M8_3 | 99.68% |
 
-Key component detections:
+Removing the small disconnected regions improved localization while preserving nearly all expected component pixels.
 
-| Component ID | Component | Prediction |
-|---|---|---|
-| 02 | Side cover-1 | Present |
-| 15 | Bolts_M10_5 | Present |
-| 19 | Bolts_M10_1 | Present |
-| 28 | Bolts_M8_4 | Present |
-| 29 | Bolts_M8_3 | Present |
-| 30 | Bolts_M8_2 | Absent |
-| 31 | Bolts_M8_1 | Absent |
-| 32 | Box | Present |
+### Boundary matching improves structural inspection
 
-The two missing front-facing bolts were identified using appearance-based measurements, while additional structural components were verified using boundary matching.
+Before geometric verification, the direct inspection pipeline confidently classified four components.
 
-### Execution Performance
+After introducing boundary matching:
 
-| Inspection Mode | Observed Execution Time |
+| Classification | Before | After |
+|---|---:|---:|
+| Present | 2 | 6 |
+| Absent | 2 | 2 |
+| Uncertain | 18 | 14 |
+| Not inspectable | 10 | 10 |
+
+The additional present predictions were obtained for the box, side cover and two side-facing bolts.
+
+### Boundary similarity alone is insufficient
+
+Component 30 in Test Case 2 received a boundary matching score of 72.44%, despite being classified as absent.
+
+An empty bolt hole can still generate edges near the expected component boundary.
+
+The appearance-based classifier was therefore preserved instead of allowing boundary similarity to override the absence prediction.
+
+---
+
+## Understanding the inspection report
+
+Each component receives one of the following statuses:
+
+| Status | Interpretation |
+|---|---|
+| PRESENT | Visual evidence supports component presence |
+| ABSENT | Visual evidence supports component absence |
+| PRESENT_MODIFIED | Component appears present with altered appearance |
+| LIKELY_ABSENT | Absence is suspected but not conclusively established |
+| UNCERTAIN | Available evidence is insufficient or conflicting |
+| NOT_INSPECTABLE | No visible component pixels are available in the mask |
+
+The system deliberately retains uncertain classifications instead of forcing unreliable binary decisions.
+
+---
+
+## Repository layout
+
+```text
+CAD-Real-Inspection/
+│
+├── architecture/
+│   └── system_architecture.md
+│
+├── src/
+│   ├── inspect_image.py
+│   ├── mask_extraction.py
+│   ├── component_localization.py
+│   ├── change_detection.py
+│   ├── presence_detection.py
+│   └── direct_inspection.py
+│
+├── outputs/
+│   ├── presence_detection/
+│   ├── direct_inspection/
+│   └── cad_components.json
+│
+├── main.py
+├── requirements.txt
+├── .gitignore
+└── Readme.md
+```
+
+### Source file responsibilities
+
+| File | Responsibility |
+|---|---|
+| `inspect_image.py` | Initial dataset and image analysis |
+| `mask_extraction.py` | Component-specific mask generation |
+| `component_localization.py` | Bounding boxes and spatial localization |
+| `change_detection.py` | Intermediate pixel change analysis |
+| `presence_detection.py` | Reference-based classification |
+| `direct_inspection.py` | Direct appearance and boundary analysis |
+| `main.py` | Unified execution interface |
+
+Intermediate masks, component crops and debugging visualizations are generated during development but are excluded from the final submission package.
+
+---
+
+## Runtime measurements
+
+The following execution times were observed during local testing:
+
+| Pipeline | Execution Time |
 |---|---:|
-| Reference-Based Inspection | 25.10 seconds |
-| Direct CAD-to-Real Inspection | 3.54 seconds |
-| Sum of Individual Runs | 28.64 seconds |
+| Reference-based inspection | 25.10 seconds |
+| Direct inspection | 3.54 seconds |
+| Sum of individual execution times | 28.64 seconds |
 
-A total of 128 component-level inspections were performed across four inspection images.
+The system processed 128 component-level inspection entries across four images.
 
-Execution times are specific to the development environment and may vary depending on hardware and image resolution.
+Runtime depends on image resolution and available hardware.
 
-The reported classification counts are experimental outputs, not independently validated accuracy measurements.
+---
 
-## 12. Output Visualization
+## Current limitations
 
-The system generates annotated CAD images, annotated
-real images and structured JSON inspection reports.
+The implementation is a classical computer vision prototype evaluated on the supplied assignment datasets.
 
-### Test Case 1 — Reference-Based Inspection
+Its current limitations include:
 
-#### Test Image 1 — Missing Components
+- Dependence on approximate CAD-to-real spatial alignment.
+- Dependence on a complete reference assembly for reference-based inspection.
+- Reduced reliability for small, fragmented and occluded components.
+- Possible interference from neighboring edges during geometric verification.
+- Dataset-specific experimental classification thresholds.
+- No independent accuracy evaluation on unseen assemblies.
+- Input paths configured for the supplied test cases.
 
-Components 10 and 24 are classified as absent.
+The uncertain and non-inspectable predictions are retained in the reports to make these limitations explicit.
 
-| CAD Inspection | Real Inspection |
-|---|---|
-| ![CAD Result](outputs/presence_detection/BG_00_TestImage_CAD.png) | ![Real Result](outputs/presence_detection/BG_00_TestImage_Real.png) |
+## Further development
 
-#### Test Image 2 — Modified Components
+The next improvements would focus on automatic image registration, more robust shape descriptors, adaptive thresholds and multi-view inspection.
 
-Components 10 and 24 are classified as present but
-visually modified.
+A learning-based verification module could also be introduced for components whose appearance cannot be reliably evaluated using classical image processing.
 
-| CAD Inspection | Real Inspection |
-|---|---|
-| ![CAD Result](outputs/presence_detection/BG_00_TestImage2_CAD.png) | ![Real Result](outputs/presence_detection/BG_00_TestImage2_Real.png) |
+Independent evaluation using annotated ground-truth data would be necessary before deploying the system in a production inspection environment.
 
-#### Test Image 3 — Likely Missing Component
+---
 
-Component 25 is classified as likely absent.
+## Final note
 
-| CAD Inspection | Real Inspection |
-|---|---|
-| ![CAD Result](outputs/presence_detection/BG_00_TestImage3_CAD.png) | ![Real Result](outputs/presence_detection/BG_00_TestImage3_Real.png) |
+This project explores how CAD segmentation information can guide real-world mechanical inspection without requiring a trained object detection model.
 
-### Test Case 2 — Direct CAD-to-Real Inspection
+The main design decision is to combine multiple sources of visual evidence rather than treating a single appearance difference as proof of component absence.
 
-The system identifies two absent front-facing bolts,
-two present front-facing bolts, two present side-facing
-bolts and two present structural components.
+The resulting implementation provides interpretable inspection measurements, visual annotations and structured component-level reports.
 
-| CAD Inspection | Real Inspection |
-|---|---|
-| ![CAD Result](outputs/direct_inspection/cad_inspection.png) | ![Real Result](outputs/direct_inspection/real_inspection.png) |
-
-### Structured Inspection Reports
-
-- [Test Image 1 Report](outputs/presence_detection/BG_00_TestImage_report.json)
-- [Test Image 2 Report](outputs/presence_detection/BG_00_TestImage2_report.json)
-- [Test Image 3 Report](outputs/presence_detection/BG_00_TestImage3_report.json)
-- [Direct Inspection Report](outputs/direct_inspection/features.json)
-
-The reports contain component identifiers, extracted
-visual features and predicted inspection statuses.
-
-
-## 13. Advantages
-
-- Does not require training a deep learning model.
-- Uses component-level segmentation information.
-- Supports inspection with and without a reference photograph.
-- Combines appearance-based and geometric measurements.
-- Provides interpretable component-level results.
-- Generates visual and machine-readable inspection outputs.
-- Explicitly reports uncertain predictions.
-
-## 14. Limitations
-
-- The current implementation assumes approximate spatial alignment between CAD and real images.
-- Reference-based inspection assumes that the reference photograph contains the expected components.
-- Classification thresholds were experimentally calibrated using the supplied datasets.
-- Very small, fragmented or occluded component masks may provide insufficient evidence.
-- Nearby unrelated edges can influence boundary matching scores.
-- The system does not reliably classify every component into a definitive present or absent category.
-- Generalization to unseen assemblies has not been independently evaluated.
-- The current command-line interface is configured for the supplied test cases.
-
-## 15. Future Improvements
-
-- Automatic CAD-to-real image registration.
-- Adaptive classification thresholds.
-- Improved handling of fragmented component masks.
-- Shape-based component matching.
-- Multi-view inspection for occluded components.
-- Learning-based component verification.
-- Independent evaluation using annotated ground-truth datasets.
-- Generalized input configuration for new assemblies.
-
-## 16. Conclusion
-
-The proposed system demonstrates a practical computer vision approach to mechanical assembly inspection using CAD segmentation masks and real-world photographs.
-
-By combining pixel-level comparison, gradient analysis, structural similarity, connected components and geometric boundary matching, the system identifies several missing and present components in the supplied test cases.
-
-The implementation provides an interpretable foundation for automated assembly inspection while explicitly acknowledging cases where the available visual evidence is insufficient for reliable classification.
+**Nukala Akshith Kumar**  
+VizExperts AI Developer Intern Assignment
